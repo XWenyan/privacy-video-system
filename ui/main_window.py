@@ -8,9 +8,11 @@ from PySide6.QtWidgets import (
     QPushButton,
     QFrame,
     QStackedWidget,
+    QButtonGroup,
 )
 
 from ui.anonymization_page import AnonymizationPage
+from ui.federated_page import FederatedPage
 
 
 class MainWindow(QMainWindow):
@@ -20,7 +22,7 @@ class MainWindow(QMainWindow):
 
         self.setWindowTitle("视频隐私保护与异常检测系统")
         self.resize(1440, 960)
-        self.setMinimumSize(1350,900)
+        self.setMinimumSize(1350, 900)
 
         self.init_ui()
         self.apply_styles()
@@ -34,7 +36,10 @@ class MainWindow(QMainWindow):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
+        # ==================================================
         # 左侧导航区域
+        # ==================================================
+
         sidebar = QFrame()
         sidebar.setObjectName("sidebar")
         sidebar.setFixedWidth(220)
@@ -58,16 +63,31 @@ class MainWindow(QMainWindow):
 
         sidebar_layout.addWidget(navigation_title)
 
+        # 视频匿名化按钮
         self.anonymization_button = QPushButton("  视频匿名化")
         self.anonymization_button.setObjectName("navButton")
         self.anonymization_button.setCheckable(True)
         self.anonymization_button.setChecked(True)
 
-        self.federated_button = QPushButton(
-            "  联邦学习 VAD（后续）"
-        )
+        # 联邦学习 VAD 按钮
+        self.federated_button = QPushButton("  联邦学习 VAD")
         self.federated_button.setObjectName("navButton")
-        self.federated_button.setEnabled(False)
+        self.federated_button.setCheckable(True)
+        self.federated_button.setEnabled(True)
+
+        # 两个按钮互斥：同一时间只能选中一个页面
+        self.navigation_group = QButtonGroup(self)
+        self.navigation_group.setExclusive(True)
+
+        self.navigation_group.addButton(
+            self.anonymization_button,
+            0,
+        )
+
+        self.navigation_group.addButton(
+            self.federated_button,
+            1,
+        )
 
         sidebar_layout.addWidget(self.anonymization_button)
         sidebar_layout.addWidget(self.federated_button)
@@ -79,7 +99,10 @@ class MainWindow(QMainWindow):
 
         sidebar_layout.addWidget(version_label)
 
+        # ==================================================
         # 右侧工作区域
+        # ==================================================
+
         right_area = QWidget()
         right_layout = QVBoxLayout(right_area)
 
@@ -107,17 +130,72 @@ class MainWindow(QMainWindow):
 
         header_layout.addWidget(desktop_tag)
 
+        # ==================================================
         # 页面切换容器
+        # ==================================================
+
         self.page_stack = QStackedWidget()
 
+        # 页面一：原有视频匿名化页面
         self.anonymization_page = AnonymizationPage()
-        self.page_stack.addWidget(self.anonymization_page)
+
+        # 页面二：新建的联邦学习 VAD 页面
+        self.federated_page = FederatedPage()
+
+        self.page_stack.addWidget(
+            self.anonymization_page
+        )
+
+        self.page_stack.addWidget(
+            self.federated_page
+        )
+
+        # 默认进入视频匿名化页面
+        self.page_stack.setCurrentWidget(
+            self.anonymization_page
+        )
+
+        # ==================================================
+        # 页面切换信号
+        # ==================================================
+
+        self.anonymization_button.clicked.connect(
+            self.show_anonymization_page
+        )
+
+        self.federated_button.clicked.connect(
+            self.show_federated_page
+        )
 
         right_layout.addWidget(header)
         right_layout.addWidget(self.page_stack)
 
         main_layout.addWidget(sidebar)
         main_layout.addWidget(right_area)
+
+    # ======================================================
+    # 页面切换函数
+    # ======================================================
+
+    def show_anonymization_page(self):
+
+        self.page_stack.setCurrentWidget(
+            self.anonymization_page
+        )
+
+        self.anonymization_button.setChecked(True)
+
+    def show_federated_page(self):
+
+        self.page_stack.setCurrentWidget(
+            self.federated_page
+        )
+
+        self.federated_button.setChecked(True)
+
+    # ======================================================
+    # 全局样式
+    # ======================================================
 
     def apply_styles(self):
 
@@ -160,10 +238,6 @@ class MainWindow(QMainWindow):
                 background-color: #329B5D;
                 color: white;
                 font-weight: bold;
-            }
-
-            #navButton:disabled {
-                color: #768493;
             }
 
             #header {
@@ -219,6 +293,10 @@ class MainWindow(QMainWindow):
                 background-color: #27864C;
             }
 
+            #primaryButton:disabled {
+                background-color: #AAB5C2;
+            }
+
             #sectionTitle {
                 color: #344256;
                 font-size: 15px;
@@ -248,6 +326,18 @@ class MainWindow(QMainWindow):
             #statusText {
                 color: #778491;
                 font-size: 12px;
+            }
+
+            QProgressBar {
+                border: none;
+                border-radius: 5px;
+                background-color: #E5E9ED;
+                text-align: center;
+            }
+
+            QProgressBar::chunk {
+                background-color: #329B5D;
+                border-radius: 5px;
             }
 
             QSlider::groove:horizontal {
